@@ -1,5 +1,14 @@
+const { getAllUsers } = require("../services/userService")
+
 const getUsers = (req, res) => {
-    res.send("Fetching all users")
+
+    const users = getAllUsers()
+
+    res.status(200).json({
+        success: true,
+        data: users
+    })
+
 }
 
 module.exports = {

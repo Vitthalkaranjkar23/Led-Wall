@@ -1,8 +1,17 @@
 const app = require("./src/app")
 
+const testConnection = require("./src/config/testConnection")
+
 const PORT = 5000
 
+const startServer = async () => {
 
-app.listen(PORT, () => {
-    console.log("server");
-})
+    await testConnection()
+
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`)
+    })
+
+}
+
+startServer()
