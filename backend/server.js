@@ -1,17 +1,23 @@
-const app = require("./src/app")
 
-const testConnection = require("./src/config/testConnection")
+require("dotenv").config();
 
-const PORT = 5000
+const app = require("./src/app");
+const pool = require("./src/config/db");
 
-const startServer = async () => {
+const PORT = process.env.PORT || 5000;
 
-    await testConnection()
+async function startServer() {
+    try {
+        await pool.query("SELECT NOW()");
+        console.log("Database connected successfully");
 
-    app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`)
-    })
-
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+    } catch (err) {
+        console.error("Failed to connect to PostgreSQL:", err);
+        process.exit(1);
+    }
 }
 
-startServer()
+startServer();
