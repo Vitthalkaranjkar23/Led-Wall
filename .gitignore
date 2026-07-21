@@ -1,2 +1,33 @@
-/node_modules
+#node modules
+frontend/node_modules/
+backend/node_modules/
+
+# env vars
+frontend/.env
+backend/.env
 .env
+.env.*
+
+# builds
+frontend/build/
+frontend/dist/
+backend/dist/
+
+#logs
+*.log
+logs/
+
+#runtime files
+*.pid
+*.seed
+*.pid.lock
+
+# temporary files 
+
+.cache/
+.npm/
+.eslintcache
+
+
+*.tmp
+*.temp
