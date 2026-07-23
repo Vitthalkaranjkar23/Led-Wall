@@ -1,23 +1,16 @@
+require('dotenv').config()
+const app = require('./src/app')
+const { connectDB } = require('./src/config/db.config')
+const { initDatabase } = require('./src/database/init')
+const { port } = require('./src/config/app.config')
 
-require("dotenv").config();
+const startServer = async () => {
+  await connectDB()
+  await initDatabase()
 
-const app = require("./src/app");
-const pool = require("./src/config/db");
-
-const PORT = process.env.PORT || 5000;
-
-async function startServer() {
-    try {
-        await pool.query("SELECT NOW()");
-        console.log("Database connected successfully");
-
-        app.listen(PORT, () => {
-            console.log(`Server running on port ${PORT}`);
-        });
-    } catch (err) {
-        console.error("Failed to connect to PostgreSQL:", err);
-        process.exit(1);
-    }
+  app.listen(port, () => {
+    console.log(`Server running on port ${port}`)
+  })
 }
 
-startServer();
+startServer()

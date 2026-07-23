@@ -1,15 +1,20 @@
-const express = require("express")
+const express = require('express')
+const routes = require('./routes')
+const notFound = require('./middlewares/notFound.middleware')
+const errorHandler = require('./middlewares/errorHandler.middleware')
 
 const app = express()
 
-const userRoutes = require("./routes/userRoutes")
-
 app.use(express.json())
+app.use(express.urlencoded({ extended: true }))
 
-app.get("/", (req, res) => {
-    res.send("Wallet Backend Running")
+app.get('/health', (req, res) => {
+  res.status(200).json({ success: true, message: 'Service is healthy' })
 })
 
-app.use("/api/users", userRoutes)
+app.use('/api', routes)
+
+app.use(notFound)
+app.use(errorHandler)
 
 module.exports = app
