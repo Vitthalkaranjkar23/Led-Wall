@@ -35,4 +35,14 @@ const login = asyncHandler (async(req,res) => {
   })
 })
 
-module.exports = { signup, login }
+
+const getMe = asyncHandler(async(req,res) => {
+  return res.status(200).json({
+    success : true, 
+    data : {
+      id : req.user.id,
+      email : req.user.email
+    }
+  })
+})
+module.exports = { signup, login, getMe}
