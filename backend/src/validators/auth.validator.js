@@ -26,4 +26,22 @@ const validateSignup = ({ name, email, password }) => {
   }
 }
 
-module.exports = { validateSignup }
+const validateLogin = ({email, password}) => {
+  const errors = []
+  if(!email || !email.trim()){
+    errors.push("Email is required")
+  }
+
+  if(!password){
+    errors.push("Password required ")
+  }
+
+  return {
+    isValid : errors.length === 0,
+    errors
+  }
+
+
+}
+
+module.exports = { validateSignup, validateLogin }

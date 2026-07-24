@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt')
 const userRepository = require('../repositories/user.repository')
 const ApiError = require('../utils/apiError')
+const { generateToken } = require('../utils/jwt.util')
 const { bcrypt: bcryptConfig } = require('../config/app.config')
 
 const signup = async ({ name, email, password }) => {
@@ -22,4 +23,26 @@ const signup = async ({ name, email, password }) => {
   return newUser.toSafeObject()
 }
 
-module.exports = { signup }
+
+const login = async ({email, password}) => {
+    const normalizedEmail = email.trim().toLowerCase()
+
+    const user = await userRepository.findByEmail(normalizedEmail)
+    if(!user){
+      throw new ApiError(401, 'Invalid email or pass')
+    }
+
+
+    const isPasswordValid = await bcrypt.compare(password, user.password)
+    if(!isPasswordValid){
+      throw new ApiError(401, 'invalid email or pass')
+    }
+
+    const token = generateToken({id : user.id, email : user.email})
+
+    return {
+      user : user.toSafeObject(), 
+      token
+    }
+}
+module.exports = { signup, login }
