@@ -1,48 +1,58 @@
 const authService = require('../services/auth.service')
-const { validateSignup, validateLogin } = require('../validators/auth.validator')
 const asyncHandler = require('../utils/asyncHandler')
-const ApiError = require('../utils/apiError')
+const { sendSuccess } = require('../utils/responseHelper')
+const HTTP_STATUS = require('../utils/httpStatus')
+
+const buildMeta = (req) => ({
+  ipAddress: req.ip,
+  userAgent: req.headers['user-agent'],
+})
 
 const signup = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body
+  const { name, email, password, phone } = req.body
+  await authService.signup({ name, email, password, phone }, buildMeta(req))
+  return sendSuccess(res, { statusCode: HTTP_STATUS.CREATED, message: 'Account created successfully' })
+})
 
-  const { isValid, errors } = validateSignup({ name, email, password })
-  if (!isValid) {
-    throw new ApiError(400, errors.join(', '))
-  }
-
-  await authService.signup({ name, email, password })
-
-  return res.status(201).json({
-    success: true,
-    message: 'User registered successfully'
+const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body
+  const { user, accessToken, refreshToken } = await authService.login({ email, password }, buildMeta(req))
+  return sendSuccess(res, {
+    message: 'Login successful',
+    data: { user, access_token: accessToken, refresh_token: refreshToken },
   })
 })
 
-const login = asyncHandler (async(req,res) => {
-  const {email, password} = req.body
-  const {isValid, errors} = validateLogin({email,password})
-  if(!isValid){
-    throw new ApiError(400, errors.join(', '))
-  }
-
-  const {user, token} = await authService.login({email, password})
-
-  return res.status(200).json({
-    success : true, 
-    message : 'Login Successful',
-    data : {user,token}
-  })
+const refreshToken = asyncHandler(async (req, res) => {
+  const { refresh_token } = req.body
+  const tokens = await authService.refreshAccessToken(refresh_token)
+  return sendSuccess(res, { message: 'Token refreshed', data: tokens })
 })
 
-
-const getMe = asyncHandler(async(req,res) => {
-  return res.status(200).json({
-    success : true, 
-    data : {
-      id : req.user.id,
-      email : req.user.email
-    }
-  })
+const logout = asyncHandler(async (req, res) => {
+  const { refresh_token } = req.body
+  await authService.logout({ userId: req.user.id, refreshToken: refresh_token })
+  return sendSuccess(res, { message: 'Logged out successfully' })
 })
-module.exports = { signup, login, getMe}
+
+const changePassword = asyncHandler(async (req, res) => {
+  const { current_password, new_password } = req.body
+  await authService.changePassword(
+    { userId: req.user.id, currentPassword: current_password, newPassword: new_password },
+    buildMeta(req)
+  )
+  return sendSuccess(res, { message: 'Password changed successfully' })
+})
+
+const updateProfile = asyncHandler(async (req, res) => {
+  const { name, phone, avatar_url } = req.body
+  const user = await authService.updateProfile({ userId: req.user.id, name, phone, avatar_url }, buildMeta(req))
+  return sendSuccess(res, { message: 'Profile updated', data: { user } })
+})
+
+const getMe = asyncHandler(async (req, res) => {
+  const user = await authService.getMe(req.user.id)
+  return sendSuccess(res, { data: { user } })
+})
+
+module.exports = { signup, login, refreshToken, logout, changePassword, updateProfile, getMe }
