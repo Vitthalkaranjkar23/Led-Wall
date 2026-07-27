@@ -4,7 +4,7 @@ const ApiError = require('../utils/apiError')
 const { generateToken } = require('../utils/jwt.util')
 const { bcrypt: bcryptConfig } = require('../config/app.config')
 const walletRepository = require('../repositories/wallet.repository')
-const withTransaction = require('../utils/withTransactions')
+const withTransaction = require('../utils/withTransaction')
 
 
 const signup = async ({ name, email, password }) => {
