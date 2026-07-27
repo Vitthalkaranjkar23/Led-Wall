@@ -1,18 +1,24 @@
-const validateDeposit = ({ amount }) => {
-  const errors = []
+const { z } = require('zod')
 
-  if (amount === undefined || amount === null || amount === '') {
-    errors.push('Amount is required')
-  } else if (typeof amount !== 'number' || Number.isNaN(amount)) {
-    errors.push('Amount must be a valid number')
-  } else if (amount <= 0) {
-    errors.push('Amount must be greater than 0')
-  }
+const positiveAmount = z
+  .number({ invalid_type_error: 'Amount must be a number' })
+  .positive('Amount must be greater than 0')
+  .multipleOf(0.01, 'Amount can have at most 2 decimal places')
 
-  return {
-    isValid: errors.length === 0,
-    errors
-  }
-}
+const depositSchema = z.object({
+  amount: positiveAmount,
+  description: z.string().trim().max(255).optional(),
+})
 
-module.exports = { validateDeposit }
+const withdrawSchema = z.object({
+  amount: positiveAmount,
+  description: z.string().trim().max(255).optional(),
+})
+
+const transferSchema = z.object({
+  recipient_wallet_id: z.number({ required_error: 'Recipient wallet ID is required' }).int().positive(),
+  amount: positiveAmount,
+  description: z.string().trim().max(255).optional(),
+})
+
+module.exports = { depositSchema, withdrawSchema, transferSchema }

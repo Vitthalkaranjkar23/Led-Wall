@@ -1,47 +1,36 @@
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD_LENGTH = 8
+const { z } = require('zod')
 
-const validateSignup = ({ name, email, password }) => {
-  const errors = []
+const signupSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  email: z.string().trim().email('Invalid email format').toLowerCase(),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(72),
+  phone: z.string().trim().optional(),
+})
 
-  if (!name || !name.trim()) {
-    errors.push('Name is required')
-  }
+const loginSchema = z.object({
+  email: z.string().trim().email('Invalid email format').toLowerCase(),
+  password: z.string().min(1, 'Password is required'),
+})
 
-  if (!email || !email.trim()) {
-    errors.push('Email is required')
-  } else if (!EMAIL_REGEX.test(email.trim())) {
-    errors.push('Invalid email format')
-  }
+const refreshTokenSchema = z.object({
+  refresh_token: z.string().min(1, 'Refresh token is required'),
+})
 
-  if (!password) {
-    errors.push('Password is required')
-  } else if (password.length < MIN_PASSWORD_LENGTH) {
-    errors.push(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long`)
-  }
+const changePasswordSchema = z.object({
+  current_password: z.string().min(1, 'Current password is required'),
+  new_password: z.string().min(8, 'New password must be at least 8 characters').max(72),
+})
 
-  return {
-    isValid: errors.length === 0,
-    errors
-  }
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  phone: z.string().trim().optional(),
+  avatar_url: z.string().url('Invalid avatar URL').optional(),
+})
+
+module.exports = {
+  signupSchema,
+  loginSchema,
+  refreshTokenSchema,
+  changePasswordSchema,
+  updateProfileSchema,
 }
-
-const validateLogin = ({email, password}) => {
-  const errors = []
-  if(!email || !email.trim()){
-    errors.push("Email is required")
-  }
-
-  if(!password){
-    errors.push("Password required ")
-  }
-
-  return {
-    isValid : errors.length === 0,
-    errors
-  }
-
-
-}
-
-module.exports = { validateSignup, validateLogin }

@@ -1,12 +1,15 @@
-// Represents the shape of a User record and maps raw DB rows to a safe object
-
 class UserModel {
-  constructor({ id, name, email, password, created_at }) {
+  constructor({ id, name, email, password, phone, avatar_url, is_active, deleted_at, created_at, updated_at }) {
     this.id = id
     this.name = name
     this.email = email
     this.password = password
+    this.phone = phone || null
+    this.avatar_url = avatar_url || null
+    this.is_active = is_active
+    this.deleted_at = deleted_at || null
     this.created_at = created_at
+    this.updated_at = updated_at
   }
 
   static fromRow(row) {
@@ -19,7 +22,11 @@ class UserModel {
       id: this.id,
       name: this.name,
       email: this.email,
-      created_at: this.created_at
+      phone: this.phone,
+      avatar_url: this.avatar_url,
+      is_active: this.is_active,
+      created_at: this.created_at,
+      updated_at: this.updated_at,
     }
   }
 }
