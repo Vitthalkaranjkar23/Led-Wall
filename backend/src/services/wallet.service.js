@@ -12,8 +12,10 @@ const getWalletByUserId = async (userId) => {
   const cached = await cache.getCachedWallet(userId)
   if (cached) return cached
 
-  const wallet = await walletRepository.findByUserId(userId)
-  if (!wallet) throw new ApiError(404, 'Wallet not found')
+  let wallet = await walletRepository.findByUserId(userId)
+  if (!wallet) {
+    wallet = await walletRepository.createWallet({ userId })
+  }
 
   const safe = wallet.toSafeObject()
   await cache.setCachedWallet(userId, safe)
@@ -22,8 +24,12 @@ const getWalletByUserId = async (userId) => {
 
 const deposit = async (userId, { amount, description }, meta = {}) => {
   const result = await withTransaction(async (client) => {
-    const wallet = await walletRepository.findByUserIdForUpdate(userId, client)
-    if (!wallet) throw new ApiError(404, 'Wallet not found')
+    let wallet = await walletRepository.findByUserIdForUpdate(userId, client)
+    if (!wallet) {
+      await walletRepository.createWallet({ userId }, client)
+      wallet = await walletRepository.findByUserIdForUpdate(userId, client)
+    }
+
     if (wallet.status !== 'ACTIVE') throw new ApiError(400, 'Wallet is not active')
 
     const newBalance = Number(wallet.balance) + Number(amount)
@@ -77,8 +83,12 @@ const deposit = async (userId, { amount, description }, meta = {}) => {
 
 const withdraw = async (userId, { amount, description }, meta = {}) => {
   const result = await withTransaction(async (client) => {
-    const wallet = await walletRepository.findByUserIdForUpdate(userId, client)
-    if (!wallet) throw new ApiError(404, 'Wallet not found')
+    let wallet = await walletRepository.findByUserIdForUpdate(userId, client)
+    if (!wallet) {
+      await walletRepository.createWallet({ userId }, client)
+      wallet = await walletRepository.findByUserIdForUpdate(userId, client)
+    }
+
     if (wallet.status !== 'ACTIVE') throw new ApiError(400, 'Wallet is not active')
     if (Number(wallet.balance) < Number(amount)) throw new ApiError(400, 'Insufficient balance')
 
@@ -133,32 +143,44 @@ const withdraw = async (userId, { amount, description }, meta = {}) => {
 
 const transfer = async (senderUserId, { recipientWalletId, amount, description }, meta = {}) => {
   const result = await withTransaction(async (client) => {
-    // Lock both wallets in consistent order (lower ID first) to prevent deadlocks
-    const senderWallet = await walletRepository.findByUserIdForUpdate(senderUserId, client)
-    if (!senderWallet) throw new ApiError(404, 'Sender wallet not found')
-    if (senderWallet.status !== 'ACTIVE') throw new ApiError(400, 'Sender wallet is not active')
-    if (Number(senderWallet.balance) < Number(amount)) throw new ApiError(400, 'Insufficient balance')
+    let senderWallet = await walletRepository.findByUserId(senderUserId, client)
+    if (!senderWallet) {
+      senderWallet = await walletRepository.createWallet({ userId: senderUserId }, client)
+    }
 
-    const recipientWallet = await walletRepository.findByIdForUpdate(recipientWalletId, client)
-    if (!recipientWallet) throw new ApiError(404, 'Recipient wallet not found')
-    if (recipientWallet.status !== 'ACTIVE') throw new ApiError(400, 'Recipient wallet is not active')
+    const recipientWalletObj = await walletRepository.findById(recipientWalletId, client)
+    if (!recipientWalletObj) throw new ApiError(404, 'Recipient wallet not found')
 
-    if (senderWallet.id === recipientWallet.id) {
+    if (senderWallet.id === recipientWalletObj.id) {
       throw new ApiError(400, 'Cannot transfer to your own wallet')
     }
 
-    const senderNewBalance = Number(senderWallet.balance) - Number(amount)
-    const recipientNewBalance = Number(recipientWallet.balance) + Number(amount)
+    // Lock both wallets in deterministic order (smaller wallet ID first) to prevent PostgreSQL deadlocks
+    const firstId = senderWallet.id < recipientWalletObj.id ? senderWallet.id : recipientWalletObj.id
+    const secondId = senderWallet.id < recipientWalletObj.id ? recipientWalletObj.id : senderWallet.id
+
+    const firstWallet = await walletRepository.findByIdForUpdate(firstId, client)
+    const secondWallet = await walletRepository.findByIdForUpdate(secondId, client)
+
+    const lockedSender = firstWallet.id === senderWallet.id ? firstWallet : secondWallet
+    const lockedRecipient = firstWallet.id === recipientWalletObj.id ? firstWallet : secondWallet
+
+    if (lockedSender.status !== 'ACTIVE') throw new ApiError(400, 'Sender wallet is not active')
+    if (lockedRecipient.status !== 'ACTIVE') throw new ApiError(400, 'Recipient wallet is not active')
+    if (Number(lockedSender.balance) < Number(amount)) throw new ApiError(400, 'Insufficient balance')
+
+    const senderNewBalance = Number(lockedSender.balance) - Number(amount)
+    const recipientNewBalance = Number(lockedRecipient.balance) + Number(amount)
 
     // Debit sender
     const debitTx = await transactionRepository.createTransaction(
       {
-        walletId: senderWallet.id,
+        walletId: lockedSender.id,
         type: 'TRANSFER_DEBIT',
         amount,
         balanceAfter: senderNewBalance,
         description: description || 'Transfer sent',
-        relatedWalletId: recipientWallet.id,
+        relatedWalletId: lockedRecipient.id,
       },
       client
     )
@@ -166,21 +188,21 @@ const transfer = async (senderUserId, { recipientWalletId, amount, description }
     // Credit receiver
     const creditTx = await transactionRepository.createTransaction(
       {
-        walletId: recipientWallet.id,
+        walletId: lockedRecipient.id,
         type: 'TRANSFER_CREDIT',
         amount,
         balanceAfter: recipientNewBalance,
         description: description || 'Transfer received',
-        relatedWalletId: senderWallet.id,
+        relatedWalletId: lockedSender.id,
       },
       client
     )
 
     const updatedSender = await walletRepository.updateBalance(
-      { walletId: senderWallet.id, newBalance: senderNewBalance },
+      { walletId: lockedSender.id, newBalance: senderNewBalance },
       client
     )
-    await walletRepository.updateBalance({ walletId: recipientWallet.id, newBalance: recipientNewBalance }, client)
+    await walletRepository.updateBalance({ walletId: lockedRecipient.id, newBalance: recipientNewBalance }, client)
 
     // Notify both parties
     await notificationRepository.createNotification(
@@ -196,7 +218,7 @@ const transfer = async (senderUserId, { recipientWalletId, amount, description }
 
     await notificationRepository.createNotification(
       {
-        userId: recipientWallet.user_id,
+        userId: lockedRecipient.user_id,
         type: 'TRANSFER_CREDIT',
         title: 'Money Received',
         message: `₹${Number(amount).toFixed(2)} received in your wallet`,
@@ -210,7 +232,7 @@ const transfer = async (senderUserId, { recipientWalletId, amount, description }
         userId: senderUserId,
         action: 'TRANSFER',
         entity: 'wallets',
-        entityId: senderWallet.id,
+        entityId: lockedSender.id,
         metadata: { amount, recipientWalletId },
         ...meta,
       },

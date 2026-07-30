@@ -12,6 +12,13 @@ const getRedisClient = () => {
       password: redisConfig.password,
       lazyConnect: true,
       enableOfflineQueue: false,
+      maxRetriesPerRequest: 0,
+      retryStrategy(times) {
+        if (times > 3) {
+          return null // Stop retrying after 3 attempts if Redis is down
+        }
+        return Math.min(times * 200, 2000)
+      },
     })
 
     client.on('connect', () => logger.info('Redis connected'))
@@ -27,6 +34,9 @@ const connectRedis = async () => {
     await redis.connect()
   } catch (err) {
     logger.warn('Redis unavailable — caching disabled', { error: err.message })
+    if (client) {
+      client.disconnect()
+    }
   }
 }
 

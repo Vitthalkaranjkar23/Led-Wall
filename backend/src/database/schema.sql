@@ -16,6 +16,12 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at  TIMESTAMP     DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
 CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);
 CREATE INDEX IF NOT EXISTS idx_users_deleted_at ON users (deleted_at);
 
@@ -45,6 +51,12 @@ CREATE TABLE IF NOT EXISTS wallets (
   updated_at  TIMESTAMP     DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE wallets ADD COLUMN IF NOT EXISTS currency VARCHAR(10) NOT NULL DEFAULT 'INR';
+ALTER TABLE wallets ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE';
+ALTER TABLE wallets ADD COLUMN IF NOT EXISTS frozen_at TIMESTAMP;
+ALTER TABLE wallets ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP;
+ALTER TABLE wallets ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
 CREATE INDEX IF NOT EXISTS idx_wallets_user_id ON wallets (user_id);
 CREATE INDEX IF NOT EXISTS idx_wallets_status  ON wallets (status);
 
@@ -54,13 +66,19 @@ CREATE TABLE IF NOT EXISTS transactions (
   wallet_id          BIGINT        NOT NULL REFERENCES wallets(id),
   type               VARCHAR(30)   NOT NULL,
   amount             NUMERIC(18,2) NOT NULL CHECK (amount > 0),
-  balance_after      NUMERIC(18,2) NOT NULL,
+  balance_after      NUMERIC(18,2) NOT NULL DEFAULT 0.00,
   reference_id       UUID          NOT NULL UNIQUE DEFAULT gen_random_uuid(),
   description        TEXT,
   related_wallet_id  BIGINT        REFERENCES wallets(id),
   metadata           JSONB,
   created_at         TIMESTAMP     DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS balance_after NUMERIC(18,2) NOT NULL DEFAULT 0.00;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS reference_id UUID NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS related_wallet_id BIGINT REFERENCES wallets(id);
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS metadata JSONB;
 
 CREATE INDEX IF NOT EXISTS idx_transactions_wallet_id    ON transactions (wallet_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_reference_id ON transactions (reference_id);
@@ -78,6 +96,10 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
   expires_at   TIMESTAMP     NOT NULL
 );
 
+ALTER TABLE idempotency_keys ADD COLUMN IF NOT EXISTS endpoint VARCHAR(255);
+ALTER TABLE idempotency_keys ADD COLUMN IF NOT EXISTS response JSONB;
+ALTER TABLE idempotency_keys ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP;
+
 CREATE INDEX IF NOT EXISTS idx_idempotency_key     ON idempotency_keys (key);
 CREATE INDEX IF NOT EXISTS idx_idempotency_user_id ON idempotency_keys (user_id);
 
@@ -92,6 +114,12 @@ CREATE TABLE IF NOT EXISTS notifications (
   metadata    JSONB,
   created_at  TIMESTAMP     DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS type VARCHAR(50);
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS title VARCHAR(255);
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS message TEXT;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS is_read BOOLEAN DEFAULT FALSE;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS metadata JSONB;
 
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id    ON notifications (user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_is_read    ON notifications (is_read);
@@ -112,6 +140,12 @@ CREATE TABLE IF NOT EXISTS payment_orders (
   updated_at   TIMESTAMP     DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS provider VARCHAR(50) DEFAULT 'mock';
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS order_id UUID DEFAULT gen_random_uuid();
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS currency VARCHAR(10) DEFAULT 'INR';
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS status VARCHAR(30) DEFAULT 'PENDING';
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS metadata JSONB;
+
 CREATE INDEX IF NOT EXISTS idx_payment_orders_user_id  ON payment_orders (user_id);
 CREATE INDEX IF NOT EXISTS idx_payment_orders_order_id ON payment_orders (order_id);
 CREATE INDEX IF NOT EXISTS idx_payment_orders_status   ON payment_orders (status);
@@ -128,6 +162,9 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   user_agent  TEXT,
   created_at  TIMESTAMP     DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS ip_address VARCHAR(50);
+ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS user_agent TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_user_id    ON audit_logs (user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action     ON audit_logs (action);

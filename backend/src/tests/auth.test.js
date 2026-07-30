@@ -1,7 +1,7 @@
 const request = require('supertest')
-const app = require('../../app')
-const { pool } = require('../../config/db.config')
-const { initDatabase } = require('../../database/init')
+const app = require('../app')
+const { pool } = require('../config/db.config')
+const { initDatabase } = require('../database/init')
 
 beforeAll(async () => {
   await initDatabase()

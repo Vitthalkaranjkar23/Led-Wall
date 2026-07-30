@@ -1,8 +1,8 @@
 const request = require('supertest')
-const { v4: uuidv4 } = require('uuid')
-const app = require('../../app')
-const { pool } = require('../../config/db.config')
-const { initDatabase } = require('../../database/init')
+const { randomUUID: uuidv4 } = require('crypto')
+const app = require('../app')
+const { pool } = require('../config/db.config')
+const { initDatabase } = require('../database/init')
 
 let accessToken
 let recipientToken

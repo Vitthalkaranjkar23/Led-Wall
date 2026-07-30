@@ -26,7 +26,10 @@ const login = asyncHandler(async (req, res) => {
 const refreshToken = asyncHandler(async (req, res) => {
   const { refresh_token } = req.body
   const tokens = await authService.refreshAccessToken(refresh_token)
-  return sendSuccess(res, { message: 'Token refreshed', data: tokens })
+  return sendSuccess(res, {
+    message: 'Token refreshed',
+    data: { access_token: tokens.accessToken, refresh_token: tokens.refreshToken },
+  })
 })
 
 const logout = asyncHandler(async (req, res) => {
