@@ -12,18 +12,20 @@ const pool = new Pool({
   connectionTimeoutMillis: 2000
 })
 
+const logger = require('../utils/logger')
+
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle PostgreSQL client', err)
+  logger.error('Unexpected error on idle PostgreSQL client', { error: err.message })
   process.exit(1)
 })
 
 const connectDB = async () => {
   try {
     const client = await pool.connect()
-    console.log('PostgreSQL connected successfully')
+    logger.info('PostgreSQL connected successfully')
     client.release()
   } catch (error) {
-    console.error('Failed to connect to PostgreSQL:', error.message)
+    logger.error('Failed to connect to PostgreSQL', { error: error.message })
     process.exit(1)
   }
 }
