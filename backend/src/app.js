@@ -21,22 +21,40 @@ app.use(helmet())
 app.set('trust proxy', 1)
 
 // ── CORS
+const normalizeOrigin = (value) => value.trim().replace(/\/+$/, '')
+
 const allowedOrigins = (corsConfig.origin || '*')
   .split(',')
-  .map((o) => o.trim())
+  .map(normalizeOrigin)
   .filter(Boolean)
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-        return callback(null, true)
-      }
-      return callback(new Error(`CORS blocked for origin: ${origin}`))
-    },
-    credentials: true,
+const isOriginAllowed = (origin) => {
+  if (!origin) return true
+  const normalized = normalizeOrigin(origin)
+  if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) return true
+  return allowedOrigins.some((pattern) => {
+    if (!pattern.includes('*')) return false
+    const regex = new RegExp('^' + pattern.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$')
+    return regex.test(normalized)
   })
-)
+}
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (isOriginAllowed(origin)) {
+      return callback(null, true)
+    }
+    logger.warn('CORS rejected origin', { origin, allowedOrigins })
+    return callback(null, false)
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+  optionsSuccessStatus: 204,
+}
+
+app.use(cors(corsOptions))
+app.options('*', cors(corsOptions))
 
 // ── Body Parsers
 app.use(express.json({ limit: '10kb' }))
