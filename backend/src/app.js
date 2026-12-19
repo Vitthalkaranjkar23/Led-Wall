@@ -76,6 +76,17 @@ app.use(
 )
 app.get('/api-docs.json', (req, res) => res.json(swaggerSpec))
 
+// ── Root Endpoint
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'High-Throughput Wallet System API is running',
+    docs: '/api-docs',
+    health: '/health',
+    apiBase: '/api/v1',
+  })
+})
+
 // ── Health Endpoints
 app.get('/health', (req, res) => {
   res.status(200).json({ success: true, message: 'Service is healthy', timestamp: new Date().toISOString() })
