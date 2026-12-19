@@ -11,6 +11,9 @@ const initDatabase = async () => {
     logger.info('Database schema initialized successfully')
   } catch (error) {
     logger.error('Failed to initialize database schema', { error: error.message })
+    if (process.env.NODE_ENV === 'test') {
+      throw error
+    }
     process.exit(1)
   }
 }

@@ -1,12 +1,12 @@
 import React, { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
-import { Sun, Moon, Bell, Menu, User, ShieldCheck } from 'lucide-react'
+import { Sun, Moon, Bell, Menu, User, Compass } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import axiosClient from '../../api/axiosClient'
 
-const Navbar = ({ onMobileMenuToggle }) => {
+const Navbar = ({ onMobileMenuToggle, onStartTour }) => {
   const { user } = useAuth()
   const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
@@ -40,6 +40,18 @@ const Navbar = ({ onMobileMenuToggle }) => {
       </div>
 
       <div className="flex items-center gap-3">
+        {/* Replay Demo Walkthrough */}
+        {onStartTour && (
+          <button
+            onClick={onStartTour}
+            title="Start Guided Demo Tour"
+            className="flex items-center gap-1.5 rounded-xl border border-pink-500/30 bg-pink-500/10 px-3 py-2 text-xs font-semibold text-pink-300 hover:bg-pink-500/20 hover:text-white transition-all cursor-pointer"
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Demo Tour</span>
+          </button>
+        )}
+
         {/* Dark / Light Toggle */}
         <button
           onClick={toggleTheme}

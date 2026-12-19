@@ -1,4 +1,3 @@
-const ApiError = require('../utils/apiError')
 const HTTP_STATUS = require('../utils/httpStatus')
 
 /**

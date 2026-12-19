@@ -44,6 +44,6 @@ const startServer = async () => {
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start server:', err)
+  logger.error(`Failed to start server: ${err.message}`)
   process.exit(1)
 })

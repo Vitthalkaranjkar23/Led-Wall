@@ -44,10 +44,16 @@ const LoginPage = () => {
     }
   }
 
-  const fillDemoAccount = () => {
-    setValue('email', 'testuser@example.com')
-    setValue('password', 'Password@123')
-    toast.success('Demo credentials loaded!')
+  const DEMO_ACCOUNTS = [
+    { label: 'Aarav (Admin)', email: 'acc1@gmail.com', role: 'ADMIN' },
+    { label: 'Priya (User)', email: 'acc2@gmail.com', role: 'USER' },
+    { label: 'Rohan (User)', email: 'acc3@gmail.com', role: 'USER' },
+  ]
+
+  const fillDemoAccount = (email = 'acc1@gmail.com') => {
+    setValue('email', email)
+    setValue('password', 'Vitthal23@')
+    toast.success(`Loaded ${email}! Click Sign In.`)
   }
 
   return (
@@ -104,15 +110,39 @@ const LoginPage = () => {
             </Button>
           </form>
 
-          {/* Quick Demo Fill Button */}
-          <div className="mt-6 pt-6 border-t border-zinc-800">
-            <button
-              onClick={fillDemoAccount}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 py-2.5 text-xs font-semibold text-pink-400 hover:border-pink-500/40 hover:bg-pink-500/10 transition-all"
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>Autofill Demo Account</span>
-            </button>
+          {/* Quick Demo Fill Buttons */}
+          <div className="mt-6 pt-6 border-t border-zinc-800 space-y-2.5">
+            <div className="flex items-center justify-between text-[11px] text-zinc-400">
+              <span className="flex items-center gap-1.5 font-semibold text-pink-400">
+                <Sparkles className="h-3.5 w-3.5" />
+                Try Demo Accounts
+              </span>
+              <span className="font-mono text-zinc-500">Pass: Vitthal23@</span>
+            </div>
+            <div className="grid grid-cols-1 gap-2">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  onClick={() => fillDemoAccount(acc.email)}
+                  className="flex w-full items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:border-pink-500/40 hover:bg-pink-500/10 transition-all cursor-pointer"
+                >
+                  <span>
+                    {acc.label}{' '}
+                    <span className="text-zinc-500 font-mono text-[11px]">({acc.email})</span>
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      acc.role === 'ADMIN'
+                        ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+                        : 'bg-zinc-800 text-zinc-400'
+                    }`}
+                  >
+                    {acc.role}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="mt-6 text-center text-xs text-zinc-400">

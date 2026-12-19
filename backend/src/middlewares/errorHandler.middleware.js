@@ -1,7 +1,7 @@
 const ApiError = require('../utils/apiError')
 const logger = require('../utils/logger')
 
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   if (err instanceof ApiError) {
     return res.status(err.statusCode).json({
       success: false,

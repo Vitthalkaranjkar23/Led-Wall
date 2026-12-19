@@ -1,15 +1,26 @@
 const express = require('express')
 const router = express.Router()
+
 const authRoutes = require('./auth.routes')
 const walletRoutes = require('./wallet.routes')
 const transactionRoutes = require('./transaction.routes')
 const notificationRoutes = require('./notification.routes')
 const paymentRoutes = require('./payment.routes')
+const expenseRoutes = require('./expense.routes')
+const analyticsRoutes = require('./analytics.routes')
+const beneficiaryRoutes = require('./beneficiary.routes')
+const friendRoutes = require('./friend.routes')
+const adminRoutes = require('./admin.routes')
 
 router.use('/auth', authRoutes)
 router.use('/wallet', walletRoutes)
 router.use('/transactions', transactionRoutes)
 router.use('/notifications', notificationRoutes)
 router.use('/payments', paymentRoutes)
+router.use('/expenses', expenseRoutes)
+router.use('/analytics', analyticsRoutes)
+router.use('/beneficiaries', beneficiaryRoutes)
+router.use('/friends', friendRoutes)
+router.use('/admin', adminRoutes)
 
 module.exports = router

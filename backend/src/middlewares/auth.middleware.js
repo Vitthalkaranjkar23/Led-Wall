@@ -18,7 +18,7 @@ const authMiddleware = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, jwtConfig.secret)
-    req.user = { id: decoded.id, email: decoded.email }
+    req.user = { id: decoded.id, email: decoded.email, role: decoded.role || 'USER' }
     return next()
   } catch (error) {
     if (error.name === 'TokenExpiredError') {
@@ -28,4 +28,14 @@ const authMiddleware = (req, res, next) => {
   }
 }
 
+const requireRole = (requiredRole) => {
+  return (req, res, next) => {
+    if (!req.user || req.user.role !== requiredRole) {
+      return next(new ApiError(403, `Forbidden: Requires ${requiredRole} role`))
+    }
+    return next()
+  }
+}
+
 module.exports = authMiddleware
+module.exports.requireRole = requireRole

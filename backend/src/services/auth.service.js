@@ -5,7 +5,7 @@ const auditLogRepository = require('../repositories/auditLog.repository')
 const walletRepository = require('../repositories/wallet.repository')
 const ApiError = require('../utils/apiError')
 const { generateToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt.util')
-const { bcrypt: bcryptConfig, jwt: jwtConfig } = require('../config/app.config')
+const { bcrypt: bcryptConfig } = require('../config/app.config')
 const withTransaction = require('../utils/withTransaction')
 const cache = require('../utils/cache.service')
 
@@ -42,8 +42,8 @@ const login = async ({ email, password }, meta = {}) => {
   const isPasswordValid = await bcrypt.compare(password, user.password)
   if (!isPasswordValid) throw new ApiError(401, 'Invalid email or password')
 
-  const accessToken = generateToken({ id: user.id, email: user.email })
-  const refreshToken = generateRefreshToken({ id: user.id, email: user.email })
+  const accessToken = generateToken({ id: user.id, email: user.email, role: user.role })
+  const refreshToken = generateRefreshToken({ id: user.id, email: user.email, role: user.role })
 
   const refreshExpiresMs = 7 * 24 * 60 * 60 * 1000
   await refreshTokenRepository.createRefreshToken({
@@ -75,8 +75,8 @@ const refreshAccessToken = async (refreshToken) => {
   // Token rotation — revoke old, issue new
   await refreshTokenRepository.revokeToken(refreshToken)
 
-  const newAccessToken = generateToken({ id: decoded.id, email: decoded.email })
-  const newRefreshToken = generateRefreshToken({ id: decoded.id, email: decoded.email })
+  const newAccessToken = generateToken({ id: decoded.id, email: decoded.email, role: decoded.role })
+  const newRefreshToken = generateRefreshToken({ id: decoded.id, email: decoded.email, role: decoded.role })
 
   const refreshExpiresMs = 7 * 24 * 60 * 60 * 1000
   await refreshTokenRepository.createRefreshToken({

@@ -2,40 +2,43 @@ const { createConsumer } = require('../config/kafka.config')
 const { kafka: kafkaConfig } = require('../config/app.config')
 const TOPICS = require('./topics')
 const logger = require('../utils/logger')
+const userRepository = require('../repositories/user.repository')
+const emailService = require('../services/email.service')
 
 let consumer = null
 
-const buildNotificationPayload = (topic, data) => {
+const processEventMessage = async (topic, data) => {
   switch (topic) {
     case TOPICS.DEPOSIT_COMPLETED:
-      return {
-        userId: data.userId,
-        type: 'DEPOSIT',
-        title: 'Deposit Successful',
-        message: `₹${Number(data.amount).toFixed(2)} has been deposited to your wallet`,
-        metadata: { amount: data.amount, referenceId: data.referenceId },
-      }
-
     case TOPICS.WITHDRAW_COMPLETED:
-      return {
-        userId: data.userId,
-        type: 'WITHDRAWAL',
-        title: 'Withdrawal Successful',
-        message: `₹${Number(data.amount).toFixed(2)} has been withdrawn from your wallet`,
-        metadata: { amount: data.amount, referenceId: data.referenceId },
+    case TOPICS.TRANSFER_COMPLETED: {
+      const user = await userRepository.findById(data.userId || data.senderUserId)
+      if (user && user.email) {
+        await emailService.sendTransactionReceipt(user.email, {
+          type: topic,
+          amount: data.amount,
+          referenceId: data.referenceId,
+        })
       }
-
-    case TOPICS.TRANSFER_COMPLETED:
-      return {
-        userId: data.senderUserId,
-        type: 'TRANSFER_DEBIT',
-        title: 'Transfer Sent',
-        message: `₹${Number(data.amount).toFixed(2)} transferred successfully`,
-        metadata: { amount: data.amount, referenceId: data.referenceId },
+      break
+    }
+    case TOPICS.EXPENSE_SPLIT_CREATED: {
+      logger.info('Async Kafka event: Expense split created', data)
+      break
+    }
+    case TOPICS.REIMBURSEMENT_SETTLED: {
+      const payer = await userRepository.findById(data.payerId)
+      if (payer && payer.email) {
+        await emailService.sendEmail({
+          to: payer.email,
+          subject: 'Reimbursement Received',
+          html: `<p>You received a reimbursement payment of ₹${Number(data.amount).toFixed(2)}!</p>`,
+        })
       }
-
+      break
+    }
     default:
-      return null
+      break
   }
 }
 
@@ -50,7 +53,7 @@ const startConsumer = async () => {
     await consumer.connect()
 
     await consumer.subscribe({
-      topics: [TOPICS.DEPOSIT_COMPLETED, TOPICS.WITHDRAW_COMPLETED, TOPICS.TRANSFER_COMPLETED],
+      topics: Object.values(TOPICS),
       fromBeginning: false,
     })
 
@@ -58,15 +61,8 @@ const startConsumer = async () => {
       eachMessage: async ({ topic, message }) => {
         try {
           const data = JSON.parse(message.value.toString())
-          const payload = buildNotificationPayload(topic, data)
-
-          if (!payload) return
-
-          // Lazy-load to avoid circular deps
-          const notificationService = require('../services/notification.service')
-          await notificationService.createNotification(payload)
-
-          logger.info('Notification created from Kafka event', { topic, userId: payload.userId })
+          await processEventMessage(topic, data)
+          logger.info('Processed Kafka event', { topic })
         } catch (err) {
           logger.error('Kafka message processing error', { topic, error: err.message })
         }

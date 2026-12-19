@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD Pipeline
 
 on:
   push:
@@ -36,15 +36,15 @@ jobs:
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
 
-      - name: Install dependencies
+      - name: Install backend dependencies
         working-directory: backend
         run: npm ci
 
-      - name: Run linter
+      - name: Run backend linter
         working-directory: backend
         run: npm run lint
 
-      - name: Run tests
+      - name: Run unit, integration & concurrency tests
         working-directory: backend
         env:
           NODE_ENV: test
@@ -58,16 +58,17 @@ jobs:
           JWT_EXPIRES_IN: 15m
           JWT_REFRESH_SECRET: ci_test_refresh_secret_at_least_32_chars
           JWT_REFRESH_EXPIRES_IN: 7d
-          REDIS_HOST: localhost
-          REDIS_PORT: 6379
           KAFKA_ENABLED: 'false'
           PAYMENT_PROVIDER: mock
           CORS_ORIGIN: '*'
         run: npm test
 
-      - name: Upload coverage
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: backend/coverage
+      - name: Install frontend dependencies & build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build Docker Image
+        run: |
+          docker build -t wallet-backend:latest ./backend

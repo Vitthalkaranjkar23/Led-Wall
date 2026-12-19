@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wallet-frontend
+  labels:
+    app: wallet-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: wallet-frontend
+  template:
+    metadata:
+      labels:
+        app: wallet-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: wallet-frontend:latest
+          ports:
+            - containerPort: 3000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wallet-frontend-service
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 3000
+  selector:
+    app: wallet-frontend

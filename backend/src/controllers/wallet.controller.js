@@ -1,7 +1,6 @@
 const walletService = require('../services/wallet.service')
 const asyncHandler = require('../utils/asyncHandler')
 const { sendSuccess } = require('../utils/responseHelper')
-const HTTP_STATUS = require('../utils/httpStatus')
 
 const buildMeta = (req) => ({
   ipAddress: req.ip,

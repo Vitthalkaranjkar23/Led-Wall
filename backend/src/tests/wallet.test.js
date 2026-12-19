@@ -6,7 +6,6 @@ const { initDatabase } = require('../database/init')
 
 let accessToken
 let recipientToken
-const idempotencyKey = uuidv4()
 
 beforeAll(async () => {
   await initDatabase()

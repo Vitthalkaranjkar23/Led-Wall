@@ -1,7 +1,9 @@
 const walletRepository = require('../repositories/wallet.repository')
 const transactionRepository = require('../repositories/transaction.repository')
+const ledgerRepository = require('../repositories/ledger.repository')
 const notificationRepository = require('../repositories/notification.repository')
 const auditLogRepository = require('../repositories/auditLog.repository')
+const userRepository = require('../repositories/user.repository')
 const ApiError = require('../utils/apiError')
 const withTransaction = require('../utils/withTransaction')
 const cache = require('../utils/cache.service')
@@ -38,9 +40,22 @@ const deposit = async (userId, { amount, description }, meta = {}) => {
       {
         walletId: wallet.id,
         type: 'DEPOSIT',
+        status: 'SUCCESS',
         amount,
         balanceAfter: newBalance,
-        description: description || 'Deposit',
+        description: description || 'Deposit demo funds',
+      },
+      client
+    )
+
+    // Double-entry ledger record (CREDIT)
+    await ledgerRepository.createLedgerEntry(
+      {
+        transactionId: transaction.id,
+        walletId: wallet.id,
+        entryType: 'CREDIT',
+        amount,
+        balanceAfter: newBalance,
       },
       client
     )
@@ -98,9 +113,22 @@ const withdraw = async (userId, { amount, description }, meta = {}) => {
       {
         walletId: wallet.id,
         type: 'WITHDRAWAL',
+        status: 'SUCCESS',
         amount,
         balanceAfter: newBalance,
         description: description || 'Withdrawal',
+      },
+      client
+    )
+
+    // Double-entry ledger record (DEBIT)
+    await ledgerRepository.createLedgerEntry(
+      {
+        transactionId: transaction.id,
+        walletId: wallet.id,
+        entryType: 'DEBIT',
+        amount,
+        balanceAfter: newBalance,
       },
       client
     )
@@ -143,6 +171,14 @@ const withdraw = async (userId, { amount, description }, meta = {}) => {
 
 const transfer = async (senderUserId, { recipientWalletId, amount, description }, meta = {}) => {
   const result = await withTransaction(async (client) => {
+    // 1. Fetch user & limits
+    const senderUser = await userRepository.findById(senderUserId, client)
+    if (senderUser && senderUser.daily_limit) {
+      if (Number(amount) > Number(senderUser.daily_limit)) {
+        throw new ApiError(400, `Transaction amount exceeds daily limit of ₹${senderUser.daily_limit}`)
+      }
+    }
+
     let senderWallet = await walletRepository.findByUserId(senderUserId, client)
     if (!senderWallet) {
       senderWallet = await walletRepository.createWallet({ userId: senderUserId }, client)
@@ -172,11 +208,12 @@ const transfer = async (senderUserId, { recipientWalletId, amount, description }
     const senderNewBalance = Number(lockedSender.balance) - Number(amount)
     const recipientNewBalance = Number(lockedRecipient.balance) + Number(amount)
 
-    // Debit sender
+    // Debit sender transaction
     const debitTx = await transactionRepository.createTransaction(
       {
         walletId: lockedSender.id,
         type: 'TRANSFER_DEBIT',
+        status: 'SUCCESS',
         amount,
         balanceAfter: senderNewBalance,
         description: description || 'Transfer sent',
@@ -185,15 +222,40 @@ const transfer = async (senderUserId, { recipientWalletId, amount, description }
       client
     )
 
-    // Credit receiver
+    // Debit Ledger Entry
+    await ledgerRepository.createLedgerEntry(
+      {
+        transactionId: debitTx.id,
+        walletId: lockedSender.id,
+        entryType: 'DEBIT',
+        amount,
+        balanceAfter: senderNewBalance,
+      },
+      client
+    )
+
+    // Credit receiver transaction
     const creditTx = await transactionRepository.createTransaction(
       {
         walletId: lockedRecipient.id,
         type: 'TRANSFER_CREDIT',
+        status: 'SUCCESS',
         amount,
         balanceAfter: recipientNewBalance,
         description: description || 'Transfer received',
         relatedWalletId: lockedSender.id,
+      },
+      client
+    )
+
+    // Credit Ledger Entry
+    await ledgerRepository.createLedgerEntry(
+      {
+        transactionId: creditTx.id,
+        walletId: lockedRecipient.id,
+        entryType: 'CREDIT',
+        amount,
+        balanceAfter: recipientNewBalance,
       },
       client
     )
@@ -239,13 +301,15 @@ const transfer = async (senderUserId, { recipientWalletId, amount, description }
       client
     )
 
-    return { senderWallet: updatedSender, debitTx, creditTx }
+    return { senderWallet: updatedSender, debitTx, creditTx, recipientUserId: lockedRecipient.user_id }
   })
 
   await cache.invalidateWalletCache(senderUserId)
+  await cache.invalidateWalletCache(result.recipientUserId)
 
   publishEvent(TOPICS.TRANSFER_COMPLETED, {
     senderUserId,
+    recipientUserId: result.recipientUserId,
     amount,
     referenceId: result.debitTx.reference_id,
     senderWalletId: result.senderWallet.id,
