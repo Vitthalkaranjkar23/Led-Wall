@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { Zap, ShieldCheck, Cpu, ArrowRight, Layers, BarChart3, Database, Lock, Send } from 'lucide-react'
+import { Zap, ShieldCheck, Cpu, ArrowRight, Layers, BarChart3, Database, Lock, Send, Clock } from 'lucide-react'
 
 const LandingPage = () => {
   return (
@@ -47,7 +47,7 @@ const LandingPage = () => {
           Simulate transactions with PostgreSQL row-level locking, double-entry ledger bookkeeping, split expenses, real-time reimbursements, Redis caching, Kafka event streaming, and Prometheus observability.
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
+        <div className="flex flex-wrap items-center justify-center gap-4 mb-6">
           <Link
             to="/signup"
             className="px-8 py-4 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-bold text-base shadow-xl shadow-purple-500/25 hover:scale-105 transition-all flex items-center gap-2"
@@ -62,6 +62,13 @@ const LandingPage = () => {
           >
             Swagger API Docs
           </a>
+        </div>
+
+        <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs sm:text-sm font-medium mb-14 max-w-2xl mx-auto">
+          <Clock className="h-4 w-4 shrink-0 text-amber-400" />
+          <span>
+            Note: The backend is hosted on Render and may take around 30–50 seconds to activate on the first request.
+          </span>
         </div>
 
         {/* Feature Grid */}
